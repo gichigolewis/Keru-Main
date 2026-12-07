@@ -2863,11 +2863,30 @@ function Community() {
   const [feedLoading, setFeedLoading] = useState(true);
   const [posting, setPosting] = useState(false);
   const [storyImages, setStoryImages] = useState([]);
+  const [viewingImage, setViewingImage] = useState(null);
+  const imageViewerRef = useRef(null);
   const [sharingId, setSharingId] = useState(null);
   const [sharedId, setSharedId] = useState(null);
   const route = useRoute();
   const { announcements: announcementCount, community: communityCount } =
     useUnreadCounts(route);
+
+  useEffect(() => {
+    if (!viewingImage) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousActiveElement = document.activeElement;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setViewingImage(null);
+    };
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", closeOnEscape);
+    imageViewerRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+      if (previousActiveElement instanceof HTMLElement) previousActiveElement.focus();
+    };
+  }, [viewingImage]);
 
   const handleShare = async (post) => {
     setSharingId(post.id);
@@ -3277,7 +3296,17 @@ function Community() {
                     </div>
                     {post.title && <h2>{post.title}</h2>}
                     {post.coverPhoto && (
-                      <img className="post-cover-photo" src={post.coverPhoto} alt={post.title ? `Cover photo for ${post.title}` : "Community photo"} />
+                      <button
+                        className="post-image-open post-cover-image-open"
+                        type="button"
+                        aria-label={`View ${post.title ? `cover photo for ${post.title}` : "community photo"}`}
+                        onClick={() => setViewingImage({
+                          src: post.coverPhoto,
+                          alt: post.title ? `Cover photo for ${post.title}` : "Community photo",
+                        })}
+                      >
+                        <img className="post-cover-photo" src={post.coverPhoto} alt="" />
+                      </button>
                     )}
                     <FormattedContent text={post.content} />
                     {!!post.media?.length && (
@@ -3289,12 +3318,22 @@ function Community() {
                               Your browser does not support this video.
                             </video>
                           ) : (
-                            <img
+                            <button
                               key={`${post.id}-media-${index}`}
-                              src={media.url}
-                              alt={media.name || `Story image ${index + 1}`}
-                              loading="lazy"
-                            />
+                              className="post-image-open post-media-image-open"
+                              type="button"
+                              aria-label={`View ${media.name || `story image ${index + 1}`}`}
+                              onClick={() => setViewingImage({
+                                src: media.url,
+                                alt: media.name || `Story image ${index + 1}`,
+                              })}
+                            >
+                              <img
+                                src={media.url}
+                                alt=""
+                                loading="lazy"
+                              />
+                            </button>
                           ),
                         )}
                       </div>
@@ -3480,6 +3519,33 @@ function Community() {
         </section>
       </main>
       <BottomNav route={route} communityCount={communityCount} />
+      {viewingImage && (
+        <div
+          className="community-image-viewer"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setViewingImage(null);
+          }}
+        >
+          <section
+            className="community-image-viewer-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Image preview"
+            tabIndex={-1}
+            ref={imageViewerRef}
+          >
+            <button
+              className="community-image-viewer-close"
+              type="button"
+              aria-label="Close image preview"
+              onClick={() => setViewingImage(null)}
+            >
+              <i className="bx bx-x" aria-hidden="true" />
+            </button>
+            <img src={viewingImage.src} alt={viewingImage.alt} />
+          </section>
+        </div>
+      )}
     </div>
   );
 }
