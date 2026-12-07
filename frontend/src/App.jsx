@@ -1760,7 +1760,7 @@ function parseBlocks(text) {
 
 function renderInlineFormatted(text) {
   if (!text) return null;
-  const regex = /\[([^\]]+)\]\(((?:https?:\/\/|www\.)[^\s)]+)\)|(https?:\/\/[^\s<]+|www\.[^\s<]+)|\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|__([^_]+)__|<u>([^<]+)<\/u>|~~([^~]+)~~|==([^=]+)==|<mark>([^<]+)<\/mark>|\*([^*\n]+)\*|_([^\n_]+)_|`([^`]+)`/g;
+  const regex = /\[([^\]]+)\]\(((?:https?:\/\/|www\.)[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<]*)?)|\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|__([^_]+)__|<u>([^<]+)<\/u>|~~([^~]+)~~|==([^=]+)==|<mark>([^<]+)<\/mark>|\*([^*\n]+)\*|_([^\n_]+)_|`([^`]+)`/gi;
 
   let lastIndex = 0;
   const elements = [];
@@ -1789,19 +1789,26 @@ function renderInlineFormatted(text) {
     ] = match;
 
     if (linkText && linkUrl) {
-      const href = linkUrl.startsWith("http://") || linkUrl.startsWith("https://") ? linkUrl : `https://${linkUrl}`;
+      const href = /^https?:\/\//i.test(linkUrl) ? linkUrl : `https://${linkUrl}`;
       elements.push(
         <a key={key++} href={href} target="_blank" rel="noopener noreferrer" className="content-link">
           {linkText}
         </a>
       );
     } else if (rawUrl) {
-      const href = rawUrl.startsWith("http://") || rawUrl.startsWith("https://") ? rawUrl : `https://${rawUrl}`;
+      const trailingPunctuation = rawUrl.match(/[.,!?;:)\]}]+$/)?.[0] || "";
+      const displayUrl = trailingPunctuation
+        ? rawUrl.slice(0, -trailingPunctuation.length)
+        : rawUrl;
+      const href = /^https?:\/\//i.test(displayUrl)
+        ? displayUrl
+        : `https://${displayUrl}`;
       elements.push(
         <a key={key++} href={href} target="_blank" rel="noopener noreferrer" className="content-link">
-          {rawUrl}
+          {displayUrl}
         </a>
       );
+      if (trailingPunctuation) elements.push(trailingPunctuation);
     } else if (boldItalic) {
       elements.push(
         <strong key={key++}>
