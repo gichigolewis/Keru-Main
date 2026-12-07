@@ -357,15 +357,15 @@ async function watermarkImage(blob) {
     const image = await loadImage(imageUrl);
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
+    const fontSize = Math.max(8, Math.min(22, Math.floor(canvas.width / 38)));
+    const stripHeight = Math.ceil(fontSize * 2.2);
+    canvas.height = image.naturalHeight + stripHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Could not prepare the image for sharing.");
     ctx.drawImage(image, 0, 0);
 
-    const fontSize = Math.max(8, Math.min(22, Math.floor(canvas.width / 38)));
-    const stripHeight = Math.ceil(fontSize * 2.2);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
-    ctx.fillRect(0, canvas.height - stripHeight, canvas.width, stripHeight);
+    ctx.fillStyle = "#1b2b24";
+    ctx.fillRect(0, image.naturalHeight, canvas.width, stripHeight);
     ctx.fillStyle = "#ffffff";
     ctx.font = `600 ${fontSize}px sans-serif`;
     ctx.textAlign = "center";
@@ -373,7 +373,7 @@ async function watermarkImage(blob) {
     ctx.fillText(
       "https://keru-main-teal.vercel.app",
       canvas.width / 2,
-      canvas.height - stripHeight / 2,
+      image.naturalHeight + stripHeight / 2,
       canvas.width * 0.94,
     );
 
