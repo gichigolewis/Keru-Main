@@ -358,15 +358,17 @@ async function watermarkImage(blob) {
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;
     const fontSize = Math.max(8, Math.min(22, Math.floor(canvas.width / 38)));
-    const stripHeight = Math.ceil(fontSize * 2.2);
+    const stripHeight = Math.max(48, Math.ceil(fontSize * 2.6));
     canvas.height = image.naturalHeight + stripHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Could not prepare the image for sharing.");
     ctx.drawImage(image, 0, 0);
 
-    ctx.fillStyle = "#1b2b24";
-    ctx.fillRect(0, image.naturalHeight, canvas.width, stripHeight);
     ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, image.naturalHeight, canvas.width, stripHeight);
+    ctx.fillStyle = "#d8dfda";
+    ctx.fillRect(0, image.naturalHeight, canvas.width, 1);
+    ctx.fillStyle = "#1b2b24";
     ctx.font = `600 ${fontSize}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
