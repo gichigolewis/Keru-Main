@@ -310,8 +310,7 @@ app.post('/api/community/posts', requireMember, asyncRoute(async (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
   const category = req.body?.category;
-  if (!title || title.length > 80) return res.status(400).json({ error: 'Title is required and must be 80 characters or fewer.' });
-  if (!content) return res.status(400).json({ error: 'Story text is required.' });
+  if (title.length > 80) return res.status(400).json({ error: 'Title must be 80 characters or fewer.' });
   if (!['Faith', 'Life', 'Service'].includes(category)) return res.status(400).json({ error: 'Choose a valid story category.' });
   const coverPhoto = req.body?.coverPhoto
     ? validateStoryAsset(req.body.coverPhoto, storyCoverTypes, maxCoverPhotoBytes)
@@ -337,6 +336,9 @@ app.post('/api/community/posts', requireMember, asyncRoute(async (req, res) => {
     const name = typeof item.name === 'string' ? item.name.split(/[\\/]/).pop().slice(0, 100) : `story-media-${index + 1}`;
     media.push({ name: name || `story-media-${index + 1}`, ...asset });
   }
+  if (!content && !media.length && !coverPhoto) {
+    return res.status(400).json({ error: 'Add story text or at least one image.' });
+  }
   const query = getSql();
   const assets = [];
   if (coverPhoto) {
@@ -359,7 +361,7 @@ app.post('/api/community/posts', requireMember, asyncRoute(async (req, res) => {
   }
   const rows = await query`WITH new_post AS (
       INSERT INTO community_posts (member_id, author, title, content, category)
-      VALUES (${req.member.id}, ${req.member.name}, ${title}, ${content}, ${category})
+      VALUES (${req.member.id}, ${req.member.name}, ${title || null}, ${content || null}, ${category})
       RETURNING id
     ),
     new_media AS (

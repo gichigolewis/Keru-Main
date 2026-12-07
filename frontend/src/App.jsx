@@ -3210,9 +3210,9 @@ function Community() {
                         }).format(new Date(`${post.date}T12:00:00`))}
                       </time>
                     </div>
-                    <h2>{post.title}</h2>
+                    {post.title && <h2>{post.title}</h2>}
                     {post.coverPhoto && (
-                      <img className="post-cover-photo" src={post.coverPhoto} alt={`Cover photo for ${post.title}`} />
+                      <img className="post-cover-photo" src={post.coverPhoto} alt={post.title ? `Cover photo for ${post.title}` : "Community photo"} />
                     )}
                     <FormattedContent text={post.content} />
                     {!!post.media?.length && (
@@ -3247,7 +3247,7 @@ function Community() {
                           data-action="like"
                           type="button"
                           aria-pressed={Boolean(user && post.likedByMe)}
-                          aria-label={`Like ${post.title}`}
+                          aria-label={`Like ${post.title || "this story"}`}
                           onClick={() => like(post)}
                         >
                           <i className="bx bx-heart" />
@@ -3257,7 +3257,7 @@ function Community() {
                           className="comment-toggle"
                           type="button"
                           aria-expanded={openComments === post.id}
-                          aria-label={`Comments on ${post.title}`}
+                          aria-label={`Comments on ${post.title || "this story"}`}
                           onClick={() =>
                             setOpenComments(
                               openComments === post.id ? null : post.id,
@@ -3271,7 +3271,7 @@ function Community() {
                           className="share-btn"
                           type="button"
                           disabled={sharingId === post.id}
-                          aria-label={`Share ${post.title} with its media`}
+                          aria-label={`Share ${post.title || "this story"} with its media`}
                           title="Share this story and its media"
                           onClick={() => handleShare(post)}
                         >
@@ -3349,9 +3349,8 @@ function Community() {
                   <input
                     name="title"
                     type="text"
-                    placeholder="Give your story a title"
+                    placeholder="Give your story a title (optional)"
                     maxLength="80"
-                    required
                   />
                   <select name="category" aria-label="Story category">
                     <option>Faith</option>
@@ -3360,8 +3359,7 @@ function Community() {
                   </select>
                   <WordTextEditor
                     name="content"
-                    placeholder="Start writing your reflection, testimony, or story... Use the Word toolbar above or Ctrl+B / Ctrl+I to format."
-                    required
+                    placeholder="Write a reflection, or leave this blank to share images on their own."
                   />
                   <label className="story-image-picker">
                     <i className="bx bx-image-add" aria-hidden="true" />
