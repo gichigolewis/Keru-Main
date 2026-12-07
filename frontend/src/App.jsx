@@ -2812,6 +2812,7 @@ function Community() {
   const [communityMessage, setCommunityMessage] = useState("");
   const [feedLoading, setFeedLoading] = useState(true);
   const [posting, setPosting] = useState(false);
+  const [storyImages, setStoryImages] = useState([]);
   const [sharingId, setSharingId] = useState(null);
   const [sharedId, setSharedId] = useState(null);
   const route = useRoute();
@@ -3002,6 +3003,40 @@ function Community() {
     }
   };
 
+  const selectStoryImages = async (event) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files || []);
+    input.value = "";
+    if (!files.length) return;
+
+    if (storyImages.length + files.length > 4) {
+      setCommunityMessage("You can attach up to 4 images to a story.");
+      return;
+    }
+    if (files.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
+      setCommunityMessage("Choose JPG, PNG, or WebP images.");
+      return;
+    }
+    const totalBytes = storyImages.reduce((total, image) => total + image.size, 0) +
+      files.reduce((total, file) => total + file.size, 0);
+    if (totalBytes > 2.5 * 1024 * 1024) {
+      setCommunityMessage("All story images together must be 2.5 MB or smaller.");
+      return;
+    }
+
+    try {
+      const selected = await Promise.all(files.map(async (file) => ({
+        name: file.name,
+        size: file.size,
+        dataUrl: await readFileAsDataUrl(file),
+      })));
+      setStoryImages((current) => [...current, ...selected]);
+      setCommunityMessage("");
+    } catch (error) {
+      setCommunityMessage(error.message || "Could not read the selected images.");
+    }
+  };
+
   const publish = async (event) => {
     event.preventDefault();
     if (!session?.firebaseUser) {
@@ -3014,6 +3049,7 @@ function Community() {
       title: data.get("title").trim(),
       content: data.get("content").trim(),
       category: data.get("category"),
+      media: storyImages.map(({ name, dataUrl }) => ({ name, dataUrl })),
     };
     setPosting(true);
     setCommunityMessage("");
@@ -3027,6 +3063,7 @@ function Community() {
       if (!response.ok) throw new Error(result.error || "Your story could not be published.");
       setPosts((current) => [result.post, ...current]);
       form.reset();
+      setStoryImages([]);
       setCommunityMessage("Your story has been published.");
     } catch (error) {
       setCommunityMessage(error.message || "Your story could not be published.");
@@ -3326,6 +3363,36 @@ function Community() {
                     placeholder="Start writing your reflection, testimony, or story... Use the Word toolbar above or Ctrl+B / Ctrl+I to format."
                     required
                   />
+                  <label className="story-image-picker">
+                    <i className="bx bx-image-add" aria-hidden="true" />
+                    <span>Add images ({storyImages.length}/4)</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      disabled={posting || storyImages.length >= 4}
+                      onChange={selectStoryImages}
+                      aria-label="Add images to your story"
+                    />
+                  </label>
+                  {!!storyImages.length && (
+                    <div className="story-image-previews" aria-label="Selected story images">
+                      {storyImages.map((image, index) => (
+                        <div className="story-image-preview" key={`${image.name}-${index}`}>
+                          <img src={image.dataUrl} alt={image.name} />
+                          <button
+                            type="button"
+                            aria-label={`Remove ${image.name}`}
+                            title={`Remove ${image.name}`}
+                            disabled={posting}
+                            onClick={() => setStoryImages((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                          >
+                            <i className="bx bx-x" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <button className="btn" type="submit" disabled={posting}>
                     {posting ? "Publishing…" : "Publish story"} <i className="bx bx-send" />
                   </button>

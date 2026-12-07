@@ -1016,6 +1016,67 @@ aside .side-menu a:hover {
 #post-form textarea {
   resize: vertical;
 }
+.story-image-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed #9cae9f;
+  color: var(--primary-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.story-image-picker i {
+  font-size: 1.2rem;
+}
+.story-image-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0;
+  cursor: pointer;
+}
+.story-image-picker:focus-within {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+.story-image-previews {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+.story-image-preview {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+}
+.story-image-preview img {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.story-image-preview button {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #242b26;
+  cursor: pointer;
+}
 #post-form .btn {
   width: 100%;
   margin-top: 0.7rem;
