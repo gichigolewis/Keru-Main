@@ -55,8 +55,12 @@ function readJson(key, fallback) {
   }
 }
 
+function cleanRoutePath(path) {
+  return path.replace(/\.html(?=$|[?#])/, "");
+}
+
 function navigate(path) {
-  window.history.pushState({}, "", path);
+  window.history.pushState({}, "", cleanRoutePath(path));
   window.dispatchEvent(new PopStateEvent("popstate"));
   window.scrollTo(0, 0);
 }
@@ -171,14 +175,15 @@ function updatePageMetadata(route) {
 
 function Link({ href, children, ...props }) {
   const internal = href.startsWith("/");
+  const linkHref = internal ? cleanRoutePath(href) : href;
   return (
     <a
-      href={href}
+      href={linkHref}
       {...props}
       onClick={(event) => {
         if (internal) {
           event.preventDefault();
-          navigate(href);
+          navigate(linkHref);
         }
         props.onClick?.(event);
       }}
@@ -233,7 +238,19 @@ function continueListOnEnter(event) {
 function useRoute() {
   const [path, setPath] = useState(window.location.pathname);
   useEffect(() => {
-    const update = () => setPath(window.location.pathname);
+    const update = () => {
+      const currentPath = window.location.pathname;
+      const cleanPath = cleanRoutePath(currentPath);
+      if (currentPath !== cleanPath) {
+        window.history.replaceState(
+          {},
+          "",
+          `${cleanPath}${window.location.search}${window.location.hash}`,
+        );
+      }
+      setPath(cleanPath);
+    };
+    update();
     window.addEventListener("popstate", update);
     return () => window.removeEventListener("popstate", update);
   }, []);
