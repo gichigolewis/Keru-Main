@@ -351,6 +351,49 @@ function loadImage(src) {
   });
 }
 
+async function watermarkImage(blob) {
+  const imageUrl = URL.createObjectURL(blob);
+  try {
+    const image = await loadImage(imageUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not prepare the image for sharing.");
+    ctx.drawImage(image, 0, 0);
+
+    const fontSize = Math.max(8, Math.min(22, Math.floor(canvas.width / 38)));
+    const stripHeight = Math.ceil(fontSize * 2.2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+    ctx.fillRect(0, canvas.height - stripHeight, canvas.width, stripHeight);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `600 ${fontSize}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      "https://keru-main-teal.vercel.app",
+      canvas.width / 2,
+      canvas.height - stripHeight / 2,
+      canvas.width * 0.94,
+    );
+
+    const outputType = ["image/jpeg", "image/webp"].includes(blob.type)
+      ? blob.type
+      : "image/png";
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (watermarked) => watermarked
+          ? resolve(watermarked)
+          : reject(new Error("Could not prepare the image for sharing.")),
+        outputType,
+        outputType === "image/jpeg" ? 0.92 : undefined,
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
 function roundRect(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
   ctx.beginPath();
@@ -2823,21 +2866,35 @@ function Community() {
     setSharingId(post.id);
     setCommunityMessage("");
     try {
-      const blob = await renderPostImage(post);
-      if (!blob) throw new Error("The story image could not be created.");
-      const filename = `kerugoya-community-story-${post.id}.png`;
-      const files = [new File([blob], filename, { type: "image/png" })];
       const attachedMedia = [
         ...(post.coverPhoto
-          ? [{ url: post.coverPhoto, name: "story-cover" }]
+          ? [{ url: post.coverPhoto, name: "story-cover", isImage: true }]
           : []),
         ...(Array.isArray(post.media) ? post.media : []),
       ];
+      const hasImages = attachedMedia.some(
+        (media) => media.isImage || media.type?.startsWith("image/"),
+      );
+      const files = [];
+      if (!hasImages) {
+        const blob = await renderPostImage(post);
+        if (!blob) throw new Error("The story image could not be created.");
+        files.push(new File([blob], `kerugoya-community-story-${post.id}.png`, { type: "image/png" }));
+      }
       for (const media of attachedMedia) {
+        if (hasImages && !media.isImage && !media.type?.startsWith("image/")) continue;
         const response = await fetch(media.url);
         if (!response.ok) throw new Error(`Could not load ${media.name || "story media"} for sharing.`);
         const mediaBlob = await response.blob();
         let safeName = String(media.name || "story-media").replace(/[^\w.-]+/g, "-");
+        if (hasImages && (media.isImage || media.type?.startsWith("image/"))) {
+          const watermarked = await watermarkImage(mediaBlob);
+          const extensionByType = { "image/jpeg": ".jpg", "image/webp": ".webp", "image/png": ".png" };
+          const baseName = safeName.replace(/\.[a-z0-9]{2,5}$/i, "");
+          const extension = extensionByType[watermarked.type] || ".png";
+          files.push(new File([watermarked], `${baseName}${extension}`, { type: watermarked.type }));
+          continue;
+        }
         if (!/\.[a-z0-9]{2,5}$/i.test(safeName)) {
           const extensionByType = {
             "image/jpeg": ".jpg",
@@ -2853,7 +2910,8 @@ function Community() {
       const title = post.title || "Community Story";
 
       if (navigator.share && navigator.canShare?.({ files })) {
-        await navigator.share({
+        if (hasImages) await navigator.share({ files });
+        else await navigator.share({
           files,
           title,
           text: `${title} — a community story from Kerugoya Main SDA Church.`,
